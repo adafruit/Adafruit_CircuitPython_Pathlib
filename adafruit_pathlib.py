@@ -196,8 +196,12 @@ class Path:
         path_mount = Path._get_mount_for(path)
         for name, mode, *_ in path_mount.ilistdir(path):
             full_path = path + _SEP + name
-            if name.startswith(prefix) and name.endswith(suffix):
-                yield full_path
+            if (
+                len(name) >= len(prefix) + len(suffix)
+                and name.startswith(prefix)
+                and name.endswith(suffix)
+            ):
+                yield Path(full_path)
             if recursive and mode & 0x4000:  # is_dir
                 yield from self._glob(full_path, pattern, recursive=recursive)
 
@@ -311,7 +315,11 @@ class Path:
 
         :return: The stem of the path
         """
-        return self.name.rsplit(".", 1)[0]
+        name = self.name
+        i = name.rfind(".")
+        if i != -1 and name[:i].lstrip("."):
+            return name[:i]
+        return name
 
     @property
     def parent(self):
@@ -337,8 +345,11 @@ class Path:
         """
         The suffix of the file at the path
         """
-        elems = self._path.rsplit(".", 1)
-        return "" if len(elems) == 1 else "." + elems[1]
+        name = self.name
+        i = name.rfind(".")
+        if i != -1 and name[:i].lstrip("."):
+            return name[i:]
+        return ""
 
     def iterdir(self):
         """Iterate over the files in this directory.
